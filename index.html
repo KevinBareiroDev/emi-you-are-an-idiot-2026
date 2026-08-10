@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You Are An Idiot!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: Arial, sans-serif;
+            cursor: none;
+        }
+
+        .custom-cursor {
+            position: fixed;
+            width: 30px;
+            height: 30px;
+            background: red;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: width 0.1s, height 0.1s;
+        }
+
+        .face-container {
+            position: fixed;
+            width: 200px;
+            height: 200px;
+            animation: bounce 2s infinite;
+        }
+
+        .face {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 50%;
+            border: 5px solid #000;
+            position: relative;
+            animation: spin 4s linear infinite;
+        }
+
+        .eye {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #000;
+            border-radius: 50%;
+            top: 60px;
+        }
+
+        .eye.left { left: 50px; }
+        .eye.right { right: 50px; }
+
+        .mouth {
+            position: absolute;
+            width: 100px;
+            height: 50px;
+            border: 5px solid #000;
+            border-top: none;
+            border-radius: 0 0 100px 100px;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            font-weight: bold;
+            color: red;
+            text-shadow: 3px 3px 0 #fff, -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff;
+            animation: pulse 0.5s infinite;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .crazy-button {
+            position: fixed;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 3px solid #000;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .crazy-button:hover {
+            transform: scale(1.2) rotate(10deg);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-50px) rotate(10deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(-30px) rotate(-10deg); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes rainbow {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .rainbow-mode {
+            animation: rainbow 2s linear infinite;
+        }
+
+        .shake {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .emoji {
+            position: fixed;
+            font-size: 50px;
+            pointer-events: none;
+            animation: fall 3s linear;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .explosion-particle {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="custom-cursor" id="cursor"></div>
+    <div class="text" id="mainText">YOU ARE AN IDIOT!</div>
+
+    <button class="crazy-button" id="btn1" style="top: 10%; left: 10%; background: #ff6b6b;">¡NO ME HAGAS CLICK!</button>
+    <button class="crazy-button" id="btn2" style="top: 10%; right: 10%; background: #4ecdc4;">¡DETENTE!</button>
+    <button class="crazy-button" id="btn3" style="bottom: 10%; left: 10%; background: #ffe66d;">¡AYUDA!</button>
+    <button class="crazy-button" id="btn4" style="bottom: 10%; right: 10%; background: #95e1d3;">¡ESCAPAR!</button>
+    <button class="crazy-button" id="btn5" style="top: 50%; left: 5%; background: #a8e6cf;">SALIDA</button>
+    <button class="crazy-button" id="btn6" style="top: 50%; right: 5%; background: #ffd3b6;">VERDADERA SALIDA</button>
+
+    <audio id="audio" loop autoplay>
+        <source src="https://www.myinstants.com/media/sounds/you-are-an-idiot.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const faces = [];
+        const maxFaces = 15;
+        const emojis = ['😂', '🤪', '😵', '🤯', '😱', '🤡', '👻', '💀', '🎃', '👽'];
+        let rainbowMode = false;
+        let shakeMode = false;
+
+        // Custom cursor
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        // Create faces
+        function createFace() {
+            if (faces.length >= maxFaces) return;
+
+            const container = document.createElement('div');
+            container.className = 'face-container';
+            container.style.left = Math.random() * (window.innerWidth - 200) + 'px';
+            container.style.top = Math.random() * (window.innerHeight - 200) + 'px';
+
+            container.innerHTML = `
+                <div class="face">
+                    <div class="eye left"></div>
+                    <div class="eye right"></div>
+                    <div class="mouth"></div>
+                </div>
+            `;
+
+            document.body.appendChild(container);
+            faces.push(container);
+
+            // Random movement
+            setInterval(() => {
+                const newX = Math.random() * (window.innerWidth - 200);
+                const newY = Math.random() * (window.innerHeight - 200);
+                container.style.transition = 'all 2s ease-in-out';
+                container.style.left = newX + 'px';
+                container.style.top = newY + 'px';
+            }, 2000);
+        }
+
+        // Create initial faces
+        for (let i = 0; i < 5; i++) {
+            setTimeout(() => createFace(), i * 500);
+        }
+
+        // Spawn emoji rain
+        function spawnEmoji() {
+            const emoji = document.createElement('div');
+            emoji.className = 'emoji';
+            emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            emoji.style.left = Math.random() * window.innerWidth + 'px';
+            emoji.style.top = '-50px';
+            document.body.appendChild(emoji);
+
+            setTimeout(() => emoji.remove(), 3000);
+        }
+
+        // Button actions
+        document.getElementById('btn1').addEventListener('click', () => {
+            createFace();
+            createFace();
+            alert('¡TE DIJE QUE NO HAGAS CLICK! 😈');
+        });
+
+        document.getElementById('btn2').addEventListener('click', (e) => {
+            createExplosion(e.clientX, e.clientY);
+        });
+
+        document.getElementById('btn3').addEventListener('click', () => {
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => spawnEmoji(), i * 100);
+            }
+        });
+
+        document.getElementById('btn4').addEventListener('click', () => {
+            alert('¡NUNCA ESCAPARÁS! 😈👹');
+            shakeMode = !shakeMode;
+            if (shakeMode) {
+                document.body.classList.add('shake');
+            } else {
+                document.body.classList.remove('shake');
+            }
+        });
+
+        // Button 5: Change face colors
+        document.getElementById('btn5').addEventListener('click', () => {
+            const randomColors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#ff00ff', '#00ffff', '#ffb6c1', '#98fb98', '#ffa500'];
+            faces.forEach(faceContainer => {
+                const face = faceContainer.querySelector('.face');
+                face.style.background = randomColors[Math.floor(Math.random() * randomColors.length)];
+            });
+        });
+
+        // Button 6: Fake exit
+        document.getElementById('btn6').addEventListener('click', () => {
+            // Fade out everything
+            document.body.style.transition = 'opacity 1s';
+            document.body.style.opacity = '0';
+            
+            setTimeout(() => {
+                // Show goodbye message
+                document.body.innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 60px; color: white; font-family: Arial;">ADIÓS BLUEY 👋</div>';
+                document.body.style.opacity = '1';
+                
+                // After 1.5 seconds, show the trick message
+                setTimeout(() => {
+                    document.body.innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 60px; color: red; font-family: Arial;">TE LA CREÍSTE JAJAJAJ 😂🤣</div>';
+                    
+                    // Reload page after 2 more seconds
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                }, 1500);
+            }, 1000);
+        });
+
+        // Move buttons randomly on hover
+        document.querySelectorAll('.crazy-button').forEach(btn => {
+            btn.addEventListener('mouseenter', () => {
+                if (Math.random() > 0.5) {
+                    // Calculate safe boundaries (5% to 85% to account for button size)
+                    const minPos = 5;
+                    const maxPos = 85;
+                    const newTop = Math.random() * (maxPos - minPos) + minPos;
+                    const newLeft = Math.random() * (maxPos - minPos) + minPos;
+                    
+                    btn.style.top = newTop + '%';
+                    btn.style.left = newLeft + '%';
+                    btn.style.right = 'auto';
+                    btn.style.bottom = 'auto';
+                }
+            });
+        });
+
+        // Try to play audio immediately and on first click
+        const audio = document.getElementById('audio');
+        audio.volume = 0.7;
+        
+        // Try to play immediately
+        audio.play().catch(e => {
+            console.log('Autoplay blocked, waiting for user interaction');
+            // If autoplay fails, play on first click
+            document.addEventListener('click', () => {
+                audio.play().catch(err => console.log('Audio play failed:', err));
+            }, { once: true });
+        });
+
+        // Create explosion effect
+        function createExplosion(x, y) {
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#ff00ff', '#00ffff'];
+            const particleCount = 30;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'explosion-particle';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+                const angle = (Math.PI * 2 * i) / particleCount;
+                const velocity = 100 + Math.random() * 200;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+
+                particle.style.setProperty('--tx', tx + 'px');
+                particle.style.setProperty('--ty', ty + 'px');
+                particle.style.animation = 'explode 1s ease-out forwards';
+
+                document.body.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 1000);
+            }
+
+            // Shake screen on explosion
+            document.body.classList.add('shake');
+            setTimeout(() => document.body.classList.remove('shake'), 500);
+        }
+
+        // Random emoji rain
+        setInterval(() => {
+            if (Math.random() > 0.7) {
+                spawnEmoji();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
